@@ -1,20 +1,35 @@
-Lite Browser TV 18-tv
-Use Android SDK 37 and Android Studio JBR 21 with the included Gradle wrapper.
-Set ANDROID_HOME to your SDK. Run from this folder in PowerShell.
+# Lite Browser TV
 
-QA APKs using the development certificate
-.\gradlew.bat -PqaSigning=true :app:assembleRelease
+A lightweight Android browser designed for Android TV and TV boxes. Lite Browser TV brings web browsing and remote-friendly navigation to the big screen.
 
-Unsigned inspection bundle and Android lint
-.\gradlew.bat :app:bundleRelease :app:lintRelease
+## Features
 
-Production build
-Set LITE_PRIVACY_URL to the approved public HTTPS policy and configure LITE_UPLOAD_STORE (absolute keystore path), LITE_STORE_PASSWORD, LITE_KEY_ALIAS and LITE_KEY_PASSWORD using a private environment or secret manager. Never commit them. Confirm the package and version first. Omit qaSigning.
-.\gradlew.bat clean :app:bundleRelease :app:lintRelease
-Verify the upload signature and test the resulting app/build/outputs/bundle/release/app-release.aab in Play internal testing. Archive its own mapping file. Review PUBLICATION.md before distribution.
+- TV-focused interface and remote control navigation
+- Web browsing with address bar and tab support
+- Built-in media player
+- Dictionary mode and word search
+- App browsing and system settings access
+- TV preferences for themes, wallpaper, launcher behavior, and compatibility rendering
+- Browser settings for managing browsing data and memory
 
-Regression checks
-node tests/tv-navigation.test.cjs
-.\gradlew.bat :app:testHttpRules
-Additional Java harnesses in tests need compiled classes and dependencies. DriveListTest takes a Drive text list and a saved folder page as input.
+## Requirements
 
+- Android 10 (API 29) or later
+- Android TV or Android TV box
+- Android System WebView or a compatible WebView provider
+
+## Install
+
+1. Download the APK from the repository’s **Releases** page.
+2. On your TV box, allow installation from the source you used to transfer the APK.
+3. Open the APK and follow the installation prompts.
+
+If Android reports that the package is incompatible, check that you downloaded the APK matching your device’s CPU architecture.
+
+## Build from source
+
+1. Install [Android Studio](https://developer.android.com/studio).
+2. Clone this repository:
+
+   ```bash
+   git clone https://github.com/nadimnoyon3/LiteBrowserTV.git
