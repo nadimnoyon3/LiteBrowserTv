@@ -1,0 +1,16 @@
+Right selects adjacent card: PASS
+Down selects next row: PASS
+Address editing keeps left arrow: PASS
+Weather dialog excludes background controls: PASS
+End of row remains focused: PASS
+Hold OK opens shortcut options: PASS
+Toggle dictionary focuses word field: PASS
+Right leaves empty word field: PASS
+Right from dictionary switch returns to word field: PASS
+Left from dictionary switch returns to word field: PASS
+D-pad focus leaves address read-only: PASS
+OK enables address editing: PASS
+Leaving address restores browse-only focus: PASS
+Explicit click enables editing: PASS
+Arrow inside word keeps text editing: PASS
+Legacy keyCode moves focus at text end: PASS

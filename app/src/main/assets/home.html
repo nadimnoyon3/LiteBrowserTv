@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>New tab</title>
+<style>
+@font-face{font-family:"Playfair";src:url(fonts/playfair.woff2) format("woff2");font-weight:400 900;font-style:normal;font-display:block}
+@font-face{font-family:"Playfair";src:url(fonts/playfair-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:block}
+@font-face{font-family:"Story Script";src:url(fonts/storyscript.woff2) format("woff2");font-weight:400;font-style:normal;font-display:block}
+:root{
+  --bg:#F4EBE1;--ink:#3A2115;--ink2:#6B5244;--line:#CDB7A3;--pill:#EADCCC;
+  --accent:#C25331;--sun:#E6A13A;--curve:#B6532F;--moon:#C9A46A;
+  --noise:.055;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1B1612;--ink:#EFE3D4;--ink2:#B6A291;--line:#4A3C32;--pill:#2A221C;
+  --accent:#D2663F;--sun:#E9AA48;--curve:#D2663F;--moon:#D8BC86;--noise:.08;
+}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+html{height:100%}
+body{
+  color:var(--ink);font-family:"Playfair",Georgia,serif;
+  /* paper grain */
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.12'/></svg>");
+  min-height:100vh;padding:14px 27px 72px;
+  user-select:none;-webkit-user-select:none;
+}
+.sans{font-family:system-ui,Roboto,"Segoe UI",sans-serif}
+hr{border:0;border-top:1px solid var(--line)}
+
+/* clock */
+/* time · date · weather card */
+.top{display:flex;align-items:center;background:var(--pill);border-radius:22px;padding:14px 16px 14px 20px;margin:10px 0 0;min-height:78px}
+#clock{font-size:37px;line-height:1;font-weight:700;letter-spacing:-1px;flex:none;font-variant-numeric:tabular-nums}
+.top .vbar{width:1px;align-self:stretch;background:var(--line);margin:6px 13px;flex:none}
+#date{font-size:15.5px;font-weight:500;flex:1;min-width:0;line-height:1.25}
+#wxIcon{width:32px;height:32px;flex:none}
+#wxTemp{font-size:22px;line-height:1.05;font-weight:700}
+#wxCity{font-size:13px;color:var(--ink2);margin-top:2px;max-width:78px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wxCond{display:none}
+/* quote of the day: about 30% smaller than the old 25px line, with the author in small type */
+#quote{margin:20px 0 24px}
+#quote{line-height:1.4}
+/* quote in Story Script, author in the serif italic */
+#tag{display:inline;font-family:"Story Script",system-ui,sans-serif;font-size:17.5px;letter-spacing:.1px}
+/* lines after the first start under the first letter, not under the opening quote mark */
+#quote{padding-left:var(--qi,0px);text-indent:calc(-1 * var(--qi,0px))}
+/* author right after the quote, on the same line; a touch bolder (about 20%) */
+#qby{display:inline;font-family:"Playfair",Georgia,serif;font-style:italic;font-size:13px;color:var(--ink2);margin-left:8px;white-space:nowrap;
+     -webkit-text-stroke:.28px currentColor}
+
+/* search */
+form{margin:30px 0 0;position:relative}
+#q{width:100%;height:54px;border:0;border-radius:27px;background:var(--pill);color:var(--ink);
+   font:17px system-ui,Roboto,sans-serif;padding:0 20px 0 62px;outline:none;-webkit-appearance:none;letter-spacing:.2px}
+#q::placeholder{color:var(--ink2)}
+#q:focus{box-shadow:0 0 0 2px var(--accent)}
+form svg{position:absolute;left:23px;top:15px;width:24px;height:24px}
+#q{padding-right:96px}
+#q::-webkit-search-cancel-button{display:none}
+form .ico-d,form.dict .ico-s{display:none}
+form.dict .ico-d{display:block}
+form.dict #q{box-shadow:0 0 0 1.5px var(--accent)}
+form.dict #q:focus{box-shadow:0 0 0 2px var(--accent)}
+
+/* address completion from history, drawn over the box */
+#ghost{position:absolute;left:0;top:0;right:0;height:54px;padding:0 96px 0 62px;pointer-events:none;
+       font:17px/54px system-ui,Roboto,sans-serif;letter-spacing:.2px;white-space:pre;overflow:hidden;color:transparent}
+#ghost mark{color:var(--ink);background:rgba(194,83,49,.24);border-radius:2px}
+.sug{display:none;margin:12px 0 0;background:var(--pill);border-radius:22px;padding:6px 0}
+.sug.on{display:block}
+.sug a{display:flex;align-items:center;gap:14px;padding:10px 18px;color:var(--ink);text-decoration:none;font:15.5px system-ui,Roboto,sans-serif}
+.sug a:active{background:rgba(120,80,50,.1)}
+.sug svg{width:20px;height:20px;flex:none;color:var(--ink2)}
+.sug .tx{min-width:0;flex:1}
+.sug .tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug .tx .u{font-size:13px;color:var(--ink2);margin-top:2px}
+
+/* dictionary switch, inside the search pill */
+.dsw{position:absolute;right:7px;top:7px;height:40px;display:flex;align-items:center;gap:8px;padding:0 11px 0 12px;
+     border:0;border-radius:20px;background:none;color:var(--ink2);font:600 13px system-ui,Roboto,sans-serif}
+.dsw:active{background:rgba(120,80,50,.1)}
+.dsw .tr{width:32px;height:19px;border-radius:10px;background:var(--line);position:relative;transition:background .2s}
+.dsw .tr::after{content:'';position:absolute;left:2.5px;top:2.5px;width:14px;height:14px;border-radius:50%;background:var(--bg);
+     box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+form.dict .dsw{color:var(--accent)}
+form.dict .dsw .tr{background:var(--accent)}
+form.dict .dsw .tr::after{transform:translateX(13px);background:#fff}
+
+/* dictionary result */
+.dcard{display:none;margin:16px 0 0;background:var(--pill);border-radius:22px;padding:18px 20px 14px;
+       user-select:text;-webkit-user-select:text}
+.dcard.on{display:block;animation:dIn .18s ease-out}
+@keyframes dIn{from{opacity:0;transform:translateY(-4px)}}
+.dcard .dir{font:600 11px system-ui,Roboto,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ink2)}
+.dcard .w{font:15px system-ui,Roboto,sans-serif;color:var(--ink2);margin-top:10px}
+.dcard .main{font-size:32px;line-height:1.25;margin:2px 0 0;word-break:break-word}
+.dcard .tl{font:italic 14px system-ui,Roboto,sans-serif;color:var(--ink2);margin-top:2px}
+.dcard .pos{font-style:italic;font-size:18px;color:var(--accent);margin:16px 0 4px;border-top:1px solid var(--line);padding-top:12px}
+.dcard .it{display:flex;align-items:baseline;gap:10px;padding:5px 0;font:16px system-ui,Roboto,sans-serif;color:var(--ink);text-decoration:none}
+.dcard .it b{font-weight:600;flex:none}
+.dcard .it span{color:var(--ink2);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcard .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font:13px system-ui,Roboto,sans-serif;color:var(--ink2)}
+.dcard .foot a{color:var(--accent);text-decoration:none;font-weight:500;padding:6px 0 6px 12px}
+.dcard .msg{font:15px system-ui,Roboto,sans-serif;color:var(--ink2);margin-top:10px}
+
+/* shortcuts: a row that scrolls sideways, four visible at a time */
+.apps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:30px -27px 24px;padding:4px 19px;
+      scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.apps::-webkit-scrollbar{display:none}
+.apps.more{-webkit-mask-image:linear-gradient(to right,#000 86%,transparent);mask-image:linear-gradient(to right,#000 86%,transparent)}
+.apps a{flex:0 0 calc((100vw - 38px)/4);scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:10px;
+        color:var(--ink);text-decoration:none;font-size:17px;min-width:0;padding:0 4px}
+.apps .ic{width:46px;height:46px;display:grid;place-items:center;transition:transform .12s}
+.apps a:active .ic{transform:scale(.9)}
+.apps .ic svg{width:38px;height:38px}
+.apps .ic img{width:42px;height:42px;border-radius:12px;object-fit:cover;box-shadow:0 1px 3px rgba(60,30,10,.18)}
+.apps .ic .letter{width:42px;height:42px;border-radius:12px;background:var(--pill);display:grid;place-items:center;
+        font-size:22px;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.apps .lb{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apps .empty{font:14px system-ui,Roboto,sans-serif;color:var(--ink2);padding:10px 8px}
+/* hold & drag */
+.apps a{-webkit-user-drag:none;-webkit-touch-callout:none}
+.apps img{-webkit-user-drag:none;pointer-events:none}
+.apps a .ic{transition:transform .18s ease}
+.apps a.ready .ic{transform:scale(1.14)}
+.apps a.drag{position:relative;z-index:3}
+.apps a.drag .ic{transform:scale(1.22);filter:drop-shadow(0 8px 10px rgba(60,30,10,.28))}
+.apps.jiggle a:not(.drag) .ic{animation:jig .26s ease-in-out infinite alternate}
+@keyframes jig{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.hint{font-size:12.5px;color:var(--ink2);text-align:center;height:0;overflow:hidden;opacity:0;transition:opacity .2s,height .2s;margin-top:-14px}
+.hint.on{height:18px;opacity:1;margin-bottom:10px}
+
+/* phone apps: favourites + app drawer */
+.secT{display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 0}
+.secT b{font-weight:400;font-style:italic;font-size:27px}
+.secT a{font:500 13.5px system-ui,Roboto,sans-serif;color:var(--accent);text-decoration:none;padding:6px 0 6px 12px}
+.dock{margin-top:18px;margin-bottom:10px}
+.dock .ic img{width:48px;height:48px;border-radius:0;box-shadow:none;object-fit:contain}
+.dock .ic{width:50px;height:50px}
+.drawer{width:46px;height:46px;border-radius:50%;background:var(--pill);display:grid;place-items:center;
+        box-shadow:inset 0 0 0 1px var(--line)}
+.drawer svg{width:22px;height:22px}
+.dock .lb{font-size:15px}
+
+/* weather setup */
+.wxbtn{background:none;border:0;color:inherit;font:inherit;text-align:left;display:flex;align-items:center;gap:8px;flex:none;padding:0}
+#sheet{position:fixed;inset:0;background:rgba(30,18,10,.35);display:none;align-items:flex-end;z-index:5}
+#sheet.on{display:flex}
+#sheet .card{background:var(--bg);width:100%;border-radius:24px 24px 0 0;padding:24px 24px 30px;box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+#sheet h3{font-weight:400;font-size:24px;margin-bottom:14px}
+#city{width:100%;height:50px;border:1px solid var(--line);border-radius:14px;background:var(--pill);color:var(--ink);
+   font:16px system-ui,Roboto,sans-serif;padding:0 16px;outline:none}
+.row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:none;color:var(--ink);font:500 15px system-ui,Roboto,sans-serif}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+#msg{font:13px system-ui,Roboto,sans-serif;color:var(--ink2);margin-top:12px;min-height:16px}
+
+/* bottom bar */
+/* bottom bar: 30% slimmer than the original 78px */
+nav{position:fixed;left:0;right:0;bottom:0;height:55px;background:var(--bg);border-top:1px solid var(--line);
+    display:grid;grid-template-columns:repeat(5,1fr);align-items:center;z-index:4;padding-bottom:2px}
+nav a{display:flex;justify-content:center;align-items:center;height:100%;color:var(--ink);text-decoration:none}
+nav a.off{opacity:.3;pointer-events:none}
+nav svg{width:21px;height:21px}
+.plus{width:41px;height:41px;border-radius:50%;background:var(--accent);display:grid;place-items:center;box-shadow:0 3px 10px rgba(194,83,49,.3)}
+.plus svg{width:21px;height:21px}
+.tabs{width:24px;height:24px;border:1.8px solid var(--ink);border-radius:7px;display:grid;place-items:center;
+      font:600 11px system-ui,Roboto,sans-serif}
+</style>
+<link rel="stylesheet" href="tv.css">
+<link rel="stylesheet" href="cinema.css">
+<script src="tv.js" defer></script>
+</head>
+<body>
+
+<!-- time · date · weather, in one card -->
+<div class="vista" aria-hidden="true"></div>
+<div class="top sans">
+  <div id="clock">--:--</div>
+  <div class="vbar"></div>
+  <div id="date"></div>
+  <div class="vbar"></div>
+  <button class="wxbtn" id="wxOpen" aria-label="Weather. Tap to change location">
+    <svg id="wxIcon" viewBox="0 0 48 48"></svg>
+    <div><div id="wxTemp">--°</div><div id="wxCity">Set location</div><div id="wxCond">Tap for weather</div></div>
+  </button>
+</div>
+<figure id="quote"><p id="tag"></p><figcaption id="qby"></figcaption></figure>
+<hr>
+
+<form id="f">
+  <svg class="ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--ink)"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+  <svg class="ico-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg>
+  <input id="q" readonly type="search" placeholder="Search or enter address" autocomplete="off" autocapitalize="off" enterkeyhint="go">
+  <div id="ghost" aria-hidden="true"></div>
+  <button type="button" class="dsw" id="dsw" role="switch" aria-checked="false" aria-label="Dictionary mode, English and Bangla">
+    <span class="lbl">অ/A</span><span class="tr"></span>
+  </button>
+</form>
+<div class="dcard" id="dict" aria-live="polite"></div>
+<div class="sug" id="sug"></div>
+
+<div class="sites-title">Favourite sites</div>
+<div class="apps" id="apps"></div>
+<div class="hint sans" id="appsHint"></div>
+<hr>
+
+<div class="secT"><b>Apps</b><a href="lite://apps-pick">Choose apps</a></div>
+<div class="apps dock" id="dock"></div>
+<div class="hint sans" id="dockHint"></div>
+
+<nav>
+  <a id="nBack" href="lite://back" aria-label="Back" class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg></a>
+  <a id="nFwd" href="lite://forward" aria-label="Forward" class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4 8 8-8 8"/></svg></a>
+  <a href="lite://newtab" aria-label="New tab"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></a>
+  <a href="lite://tabs" aria-label="Tabs"><span class="tabs" id="nTabs">1</span></a>
+  <a href="lite://menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+</nav>
+
+<div id="sheet">
+  <div class="card">
+    <h3>Weather location</h3>
+    <input id="city" placeholder="City, e.g. Dhaka" autocomplete="off" enterkeyhint="search">
+    <div class="row"><button class="btn" id="useLoc">Use my location</button><button class="btn main" id="save">Save</button></div>
+    <div class="row"><button class="btn" id="unitC">°C Celsius</button><button class="btn" id="unitF">°F Fahrenheit</button></div>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cfg = {h24:false, tabs:1, back:false, fwd:false};
+/* Temperature unit: the person's choice, else °F only where it's the local custom */
+let useF = localStorage.getItem('lite_unit') ? localStorage.getItem('lite_unit') === 'F'
+  : /^en-(US|LR)|^my/.test(navigator.language || '');
+
+/* Called by the app with clock format, tab count, back/forward state and the saved sites */
+window.liteConfig = c => {
+  const root = document.documentElement;
+  const previous = document.activeElement;
+  if (c.wallpaper !== undefined && cfg.wallpaper !== c.wallpaper) {
+    if (c.wallpaper) root.style.setProperty('--landscape','url("' + c.wallpaper + '")');
+    else root.style.removeProperty('--landscape');
+  }
+  Object.assign(cfg,c);
+  if (typeof c.fullWallpaper === 'boolean') root.classList.toggle('wall-full',c.fullWallpaper);
+  if(typeof c.cinema==='boolean') root.classList.toggle('cinema', c.cinema);
+  if(c.theme) root.setAttribute('data-theme', c.theme);
+  nav(); tick();
+  if (c.sites) renderSites(c.sites);
+  if (c.apps) renderDock(c.apps);
+  if (previous && (!previous.isConnected || previous.classList.contains('off')) && window.restoreTvFocus)
+    window.restoreTvFocus();
+};
+
+/* ---- phone apps: up to 5 favourites, then the app drawer ---- */
+const DRAWER = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>';
+function renderDock(list){
+  const box = $('dock');
+  if (box._items && list.length === box._items.length && list.every((a,i)=>a.k===box._items[i].k && a.n===box._items[i].n && a.i===box._items[i].i)) return;
+  box._items=list;
+  box.innerHTML = list.map(a =>
+    `<a href="lite://app-open?k=${encodeURIComponent(a.k)}" data-k="${esc(a.k)}"><span class="ic">${a.i ? `<img src="${esc(a.i)}" alt="">` : `<span class="letter">${esc((a.n||'?').charAt(0))}</span>`}</span><span class="lb">${esc(a.n)}</span></a>`).join('')
+    + `<a href="lite://apps-drawer" aria-label="All apps" data-fixed="1"><span class="ic"><span class="drawer">${DRAWER}</span></span><span class="lb">All apps</span></a>`;
+  box.classList.toggle('more', list.length + 1 > 4);
+}
+document.addEventListener('DOMContentLoaded', () => { if (!$('dock').children.length) renderDock([]); });
+
+/* ---- start page sites (scroll sideways; long-press one to remove it) ---- */
+const BUILTIN = {
+  mail:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="9" width="32" height="23" rx="2.5"/><path d="m5 11 15 11 15-11"/></svg>',
+  notes:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="26" height="29" rx="3"/><path d="M13 4v6M20 4v6M27 4v6M13 18h14M13 24h14M13 30h9"/></svg>',
+  music:'<svg viewBox="0 0 40 40" fill="currentColor"><path d="M15 9.5 33 6v20.5a5 5 0 1 1-2.6-4.4V12.6L17.6 15v15.5a5 5 0 1 1-2.6-4.4z"/></svg>',
+  read:'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 11c-4-3-9-3.5-15-3v23c6-.5 11 0 15 3 4-3 9-3.5 15-3V8c-6-.5-11 0-15 3z"/><path d="M20 11v23"/></svg>'
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function siteIcon(s){
+  if (s.i && s.i.startsWith('builtin:') && BUILTIN[s.i.slice(8)]) return BUILTIN[s.i.slice(8)];
+  if (s.i && s.i.startsWith('data:image/')) return `<img src="${esc(s.i)}" alt="">`;
+  const letter = (s.t || s.u.replace(/^https?:\/\/(www\.)?/,'')).trim().charAt(0).toUpperCase();
+  return `<span class="letter">${esc(letter)}</span>`;
+}
+function shortName(s){
+  if (s.t) return s.t.split(/\s[-–|·:]\s/)[0];
+  return s.u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0];
+}
+function renderSites(list){
+  const box = $('apps');
+  if (box._items && list.length === box._items.length && list.every((a,i)=>a.u===box._items[i].u && a.t===box._items[i].t && a.i===box._items[i].i)) return;
+  box._items=list;
+  box.innerHTML = list.length ? list.map(s =>
+    `<a href="${esc(s.u)}" data-u="${esc(s.u)}"><span class="ic">${siteIcon(s)}</span><span class="lb">${esc(shortName(s))}</span></a>`).join('')
+    : '<div class="empty">Add sites here: open a site, then Menu → Save → Home page.</div>';
+  box.classList.toggle('more', list.length > 4);
+}
+/*
+ * Hold-to-act on a sideways row of icons.
+ *   o.optionsMs, then let go -> o.optionsUrl(item)   (leave optionsMs out for none)
+ *   keep holding to o.dragMs -> drag left/right to a new spot, let go -> o.orderUrl(keys)
+ * Items marked data-fixed (e.g. "All apps") stay put and can't be dragged.
+ */
+function holdRow(box, hint, o) {
+  const OPTIONS_MS = o.optionsMs, DRAG_MS = o.dragMs, SLOP = 12;
+  let t1 = 0, t2 = 0, auto = 0, sx = 0, sy = 0, lastX = 0, el = null, stage = 0, suppress = false;
+  let grabX = 0, grabScroll = 0;
+  const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  const say = s => { hint.textContent = s; hint.classList.toggle('on', !!s); };
+
+  function clearTimers(){ clearTimeout(t1); clearTimeout(t2); clearInterval(auto); }
+  function cancel(){
+    clearTimers();
+    if (el) el.classList.remove('ready');
+    if (stage !== 3) { stage = 0; el = null; say(''); }
+  }
+
+  function startDrag(){
+    if (!el) return;
+    stage = 3; suppress = true;
+    buzz([15, 50, 15]);
+    el.classList.remove('ready'); el.classList.add('drag');
+    box.classList.add('jiggle');
+    grabX = lastX; grabScroll = box.scrollLeft;
+    say('Drag to a new spot, then let go');
+    // Scroll the row when dragging near its edges
+    auto = setInterval(() => {
+      const r = box.getBoundingClientRect();
+      const step = lastX > r.right - 48 ? 8 : lastX < r.left + 48 ? -8 : 0;
+      if (step) { box.scrollLeft += step; dragMove(lastX); }
+    }, 16);
+  }
+
+  function dragMove(x){
+    lastX = x;
+    let offset = (x - grabX) + (box.scrollLeft - grabScroll);
+    const w = el.offsetWidth;
+    // Swap with a neighbour once the dragged icon passes its middle
+    let n;
+    while ((n = el.nextElementSibling) && !n.dataset.fixed && el.offsetLeft + w / 2 + offset > n.offsetLeft + n.offsetWidth / 2) {
+      box.insertBefore(n, el); grabX += w; offset -= w; buzz(8);
+    }
+    while ((n = el.previousElementSibling) && !n.dataset.fixed && el.offsetLeft + w / 2 + offset < n.offsetLeft + n.offsetWidth / 2) {
+      box.insertBefore(el, n); grabX -= w; offset += w; buzz(8);
+    }
+    el.style.transform = `translateX(${offset}px)`;
+  }
+
+  function drop(){
+    clearTimers();
+    el.style.transform = '';
+    el.classList.remove('drag');
+    box.classList.remove('jiggle');
+    say('');
+    const order = [...box.querySelectorAll('a:not([data-fixed])')].map(a => a.dataset[o.key]);
+    stage = 0; el = null;
+    location.href = o.orderUrl(order);
+  }
+
+  box.addEventListener('touchstart', e => {
+    const a = e.target.closest('a'); if (!a || a.dataset.fixed || stage === 3) return;
+    el = a; stage = 0; suppress = false;
+    sx = lastX = e.touches[0].clientX; sy = e.touches[0].clientY;
+    if (OPTIONS_MS) t1 = setTimeout(() => { stage = 1; el.classList.add('ready'); buzz(20); say('Let go for options · keep holding to move'); }, OPTIONS_MS);
+    t2 = setTimeout(startDrag, DRAG_MS);
+  }, {passive: true});
+
+  box.addEventListener('touchmove', e => {
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    if (stage === 3) { e.preventDefault(); dragMove(x); return; }
+    lastX = x;
+    if (Math.abs(x - sx) > SLOP || Math.abs(y - sy) > SLOP) cancel(); // it's a scroll, not a hold
+  }, {passive: false});
+
+  const end = () => {
+    if (stage === 3) { drop(); return; }
+    const held = stage === 1, target = el;
+    cancel();
+    if (held && target) {
+      suppress = true;
+      location.href = o.optionsUrl(target);
+    }
+  };
+  box.addEventListener('touchend', end);
+  box.addEventListener('touchcancel', end);
+  box.addEventListener('click', e => { if (suppress) { e.preventDefault(); suppress = false; } }, true);
+  box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('dragstart', e => e.preventDefault());
+}
+/* Site shortcuts: hold 2 s for options, 4 s to drag */
+holdRow($('apps'), $('appsHint'), {
+  optionsMs: 2000, dragMs: 4000, key: 'u',
+  optionsUrl: a => 'lite://home-options?u=' + encodeURIComponent(a.dataset.u),
+  orderUrl: list => 'lite://home-order?o=' + encodeURIComponent(JSON.stringify(list)),
+});
+/* Phone apps: hold 2 s to drag ("All apps" stays last) */
+holdRow($('dock'), $('dockHint'), {
+  dragMs: 2000, key: 'k',
+  orderUrl: list => 'lite://apps-order?o=' + encodeURIComponent(JSON.stringify(list)),
+});
+function nav(){
+  $('nTabs').textContent = cfg.tabs > 99 ? ':)' : cfg.tabs;
+  $('nBack').classList.toggle('off', !cfg.back);
+  $('nFwd').classList.toggle('off', !cfg.fwd);
+}
+
+/* clock, date, phrase */
+function tick(){
+  const d = new Date(); let h = d.getHours();
+  const hh = cfg.h24 ? String(h).padStart(2,'0') : String(h % 12 || 12);
+  $('clock').textContent = hh + ':' + String(d.getMinutes()).padStart(2,'0');
+  $('date').textContent = d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  showQuote(d);
+}
+
+/* Quote of the day: changes every day by itself; "Next quote" in the browser menu skips ahead (cfg.quote) */
+const QUOTES = [
+  ['Where the mind is without fear and the head is held high.', 'Rabindranath Tagore'],
+  ['The journey of a thousand miles begins with a single step.', 'Lao Tzu'],
+  ['Imagination is more important than knowledge.', 'Albert Einstein'],
+  ['Education is the most powerful weapon which you can use to change the world.', 'Nelson Mandela'],
+  ['Well done is better than well said.', 'Benjamin Franklin'],
+  ['Nothing in life is to be feared, it is only to be understood.', 'Marie Curie'],
+  ['We suffer more often in imagination than in reality.', 'Seneca'],
+  ['Arise, awake, and stop not till the goal is reached.', 'Swami Vivekananda'],
+  ['Courage is grace under pressure.', 'Ernest Hemingway'],
+  ['If I have seen further it is by standing on the shoulders of giants.', 'Isaac Newton'],
+  ['Faith is the bird that feels the light when the dawn is still dark.', 'Rabindranath Tagore'],
+  ['The best way to predict the future is to invent it.', 'Alan Kay'],
+  ['Whoever is happy will make others happy too.', 'Anne Frank'],
+  ['He who has a why to live can bear almost any how.', 'Friedrich Nietzsche'],
+  ['Darkness cannot drive out darkness; only light can do that.', 'Martin Luther King Jr.'],
+  ['Life is like riding a bicycle. To keep your balance you must keep moving.', 'Albert Einstein'],
+  ['Waste no more time arguing what a good man should be. Be one.', 'Marcus Aurelius'],
+  ['Not all those who wander are lost.', 'J. R. R. Tolkien'],
+  ['Knowledge is power.', 'Francis Bacon'],
+  ['If you want to shine like a sun, first burn like a sun.', 'A. P. J. Abdul Kalam'],
+  ['The only way to do great work is to love what you do.', 'Steve Jobs'],
+  ['Alone we can do so little; together we can do so much.', 'Helen Keller'],
+  ['Hope is the thing with feathers that perches in the soul.', 'Emily Dickinson'],
+  ['Experience is the name everyone gives to their mistakes.', 'Oscar Wilde'],
+  ['Ever tried. Ever failed. No matter. Try again. Fail again. Fail better.', 'Samuel Beckett'],
+  ['Let life be beautiful like summer flowers and death like autumn leaves.', 'Rabindranath Tagore'],
+  ['The unexamined life is not worth living.', 'Socrates'],
+  ['Genius is one percent inspiration and ninety-nine percent perspiration.', 'Thomas Edison'],
+  ['Injustice anywhere is a threat to justice everywhere.', 'Martin Luther King Jr.'],
+  ['The mind is not a vessel to be filled, but a fire to be kindled.', 'Plutarch'],
+  ['I am the master of my fate, I am the captain of my soul.', 'William Ernest Henley'],
+  ['Stay hungry, stay foolish.', 'Steve Jobs'],
+  ['The weak can never forgive. Forgiveness is the attribute of the strong.', 'Mahatma Gandhi'],
+  ['Rivers know this: there is no hurry. We shall get there some day.', 'A. A. Milne'],
+  ['Not everything that is faced can be changed, but nothing can be changed until it is faced.', 'James Baldwin'],
+  ['The best and most beautiful things in the world cannot be seen or even touched. They must be felt with the heart.', 'Helen Keller'],
+  ['We know what we are, but know not what we may be.', 'William Shakespeare'],
+  ['Simplicity is prerequisite for reliability.', 'Edsger W. Dijkstra'],
+  ['You can’t cross the sea merely by standing and staring at the water.', 'Rabindranath Tagore'],
+  ['A reader lives a thousand lives before he dies.', 'George R. R. Martin'],
+  ['The happiness of your life depends upon the quality of your thoughts.', 'Marcus Aurelius'],
+  ['Happiness depends upon ourselves.', 'Aristotle'],
+  ['Dream is not that which you see while sleeping, it is something that does not let you sleep.', 'A. P. J. Abdul Kalam'],
+  ['Try not to become a man of success, but rather try to become a man of value.', 'Albert Einstein'],
+  ['Two roads diverged in a wood, and I took the one less traveled by.', 'Robert Frost'],
+  ['Be not afraid of greatness.', 'William Shakespeare'],
+  ['Everything you can imagine is real.', 'Pablo Picasso'],
+  ['Read in order to live.', 'Gustave Flaubert'],
+  ['The pen is mightier than the sword.', 'Edward Bulwer-Lytton'],
+  ['Hold fast to dreams, for if dreams die, life is a broken-winged bird that cannot fly.', 'Langston Hughes'],
+  ['Fortune favours the bold.', 'Virgil'],
+  ['Talk is cheap. Show me the code.', 'Linus Torvalds'],
+  ['Every child is an artist. The problem is how to remain an artist once we grow up.', 'Pablo Picasso'],
+  ['Whatever our souls are made of, his and mine are the same.', 'Emily Brontë'],
+  ['The only thing we have to fear is fear itself.', 'Franklin D. Roosevelt'],
+  ['That which does not kill us makes us stronger.', 'Friedrich Nietzsche'],
+];
+let shownQuote = -1;
+function showQuote(d){
+  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60e3) / 864e5); // changes at local midnight
+  const i = ((day + (cfg.quote || 0)) % QUOTES.length + QUOTES.length) % QUOTES.length;
+  if (i === shownQuote) return;
+  shownQuote = i;
+  $('tag').innerHTML = '<span id="qo">“</span>' + esc(QUOTES[i][0]) + '”';
+  $('qby').textContent = '— ' + QUOTES[i][1];
+  alignQuote();
+}
+/* indent wrapped lines by the width of the opening quote mark so they line up with the first word */
+function alignQuote(){ const o = $('qo'); if (o) $('quote').style.setProperty('--qi', o.getBoundingClientRect().width + 'px'); }
+document.fonts && document.fonts.ready.then(alignQuote);
+tick(); setInterval(tick, 5000);
+
+/* search */
+$('f').addEventListener('submit', e => {
+  e.preventDefault(); const v=$('q').value.trim(); if(!v) return;
+  if (dictOn) { clearTimeout(dictT); lookup(v, true); $('q').blur(); }
+  else { const go = homeComp || v; hideSug(); location.href='lite://search?q='+encodeURIComponent(go); }
+});
+
+/* Chrome-style suggestions from history: the rest of a visited address appears highlighted, and matches list below */
+let homeComp = null, sugLen = 0;
+const ICON_H = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
+const ICON_S = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';
+const ICON_G = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/></svg>';
+function hideSug(){ homeComp = null; $('ghost').innerHTML = ''; $('sug').classList.remove('on'); $('sug').innerHTML = ''; }
+$('q').addEventListener('input', () => {
+  if (dictOn) return;
+  const q = $('q'), v = q.value;
+  const forward = v.length > sugLen && q.selectionEnd === v.length;
+  sugLen = v.length;
+  if (!v.trim()) { hideSug(); return; }
+  location.href = 'lite://suggest?c=' + (forward ? 1 : 0) + '&q=' + encodeURIComponent(v);
+});
+window.suggestResult = r => {
+  const v = $('q').value;
+  if (dictOn || !r || r.q !== v || document.activeElement !== $('q')) return;
+  homeComp = r.c && r.c.startsWith(v) && r.c.length > v.length ? r.c : null;
+  const g = $('ghost');
+  g.innerHTML = homeComp ? esc(v) + '<mark>' + esc(homeComp.slice(v.length)) + '</mark>' : '';
+  if (homeComp && g.scrollWidth > g.clientWidth) { homeComp = null; g.innerHTML = ''; } // too long to show
+  const t = v.trim(), urlish = !/\s/.test(t) && /\./.test(t);
+  const first = homeComp || t;
+  let h = `<a href="#" data-go="${esc(first)}">${homeComp || urlish ? ICON_G : ICON_S}<div class="tx"><div>${esc(first)}</div><div class="u">${homeComp || urlish ? 'Open site' : 'Search the web'}</div></div></a>`;
+  for (const it of r.items) {
+    if (homeComp && it.d.toLowerCase() === homeComp.toLowerCase()) continue;
+    h += `<a href="#" data-go="${esc(it.u)}">${ICON_H}<div class="tx"><div>${esc(it.t || it.d)}</div><div class="u">${esc(it.d)}</div></div></a>`;
+  }
+  $('sug').innerHTML = h; $('sug').classList.add('on');
+  const top = $('f').getBoundingClientRect().top; if (top > 16) window.scrollBy({top: top - 12, behavior: 'smooth'});
+};
+$('sug').addEventListener('mousedown', e => e.preventDefault()); // keep the keyboard while tapping
+$('sug').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return; e.preventDefault();
+  const go = a.dataset.go; hideSug(); $('q').blur();
+  location.href = 'lite://search?q=' + encodeURIComponent(go);
+});
+$('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) hideSug(); }, 150));
+$('q').addEventListener('keydown', e => { // backspace takes the highlighted part away first, like Chrome
+  if (e.key === 'Backspace' && homeComp) { e.preventDefault(); homeComp = null; $('ghost').innerHTML = ''; }
+});
+
+/* dictionary mode: English ⇄ Bangla word look-up instead of web search */
+let dictOn = localStorage.getItem('lite_dict') === '1', dictQ = '', dictT = 0;
+const isBn = s => /[ঀ-৿]/.test(s);
+function setDict(on){
+  dictOn = on; localStorage.setItem('lite_dict', on ? '1' : '0');
+  $('f').classList.toggle('dict', on);
+  $('dsw').setAttribute('aria-checked', on);
+  $('q').placeholder = on ? 'English / বাংলা word' : 'Search or enter address';
+  $('q').setAttribute('enterkeyhint', on ? 'search' : 'go');
+  const v = $('q').value.trim();
+  hideSug();
+  if (on && v) lookup(v); else if (!on) { dictQ = ''; $('dict').classList.remove('on'); }
+}
+$('dsw').addEventListener('mousedown', e => e.preventDefault()); // keep the keyboard up
+$('dsw').onclick = () => { setDict(!dictOn); if (navigator.vibrate) navigator.vibrate(8); };
+function lookup(w, now){
+  w = w.trim().slice(0, 120); if (!w || (w === dictQ && !now)) return;
+  dictQ = w;
+  showDict({q:w, loading:1});
+  location.href = 'lite://dict?q=' + encodeURIComponent(w);
+}
+$('q').addEventListener('input', () => {
+  if (!dictOn) return;
+  clearTimeout(dictT);
+  const v = $('q').value.trim();
+  if (!v) { dictQ = ''; $('dict').classList.remove('on'); return; }
+  dictT = setTimeout(() => lookup(v), 450);
+});
+/* The app answers lite://dict with this */
+window.dictResult = r => { if (dictOn && r && r.q === dictQ) showDict(r); };
+function showDict(r){
+  const bn = r.from ? r.from === 'bn' : isBn(r.q);
+  const dir = bn ? 'বাংলা → English' : 'English → বাংলা';
+  let h = `<div class="dir">${dir}</div>`;
+  if (r.loading) h += `<div class="msg">Looking up “${esc(r.q)}”…</div>`;
+  else if (r.error) h += `<div class="msg">Couldn't look up “${esc(r.q)}”. Check your internet connection.</div>`;
+  else if (!r.main && !(r.groups||[]).length) h += `<div class="msg">No meaning found for “${esc(r.q)}”.</div>`;
+  else {
+    h += `<div class="w">${esc(r.q)}${r.src ? ' · <i>' + esc(r.src) + '</i>' : ''}</div>`;
+    h += `<div class="main">${esc(r.main)}</div>`;
+    if (r.tl) h += `<div class="tl">${esc(r.tl)}</div>`;
+    for (const g of r.groups || []) {
+      h += `<div class="pos">${esc(g.pos || 'meaning')}</div>`;
+      for (const it of g.items) h += `<a class="it" href="#" data-w="${esc(it.w)}"><b>${esc(it.w)}</b><span>${esc((it.rev||[]).join(', '))}</span></a>`;
+    }
+  }
+  if (!r.loading) {
+    const sl = bn ? 'bn' : 'en', tl = bn ? 'en' : 'bn';
+    h += `<div class="foot"><span>Tap a word to look it up</span><a href="https://translate.google.com/?sl=${sl}&tl=${tl}&op=translate&text=${encodeURIComponent(r.q)}">More</a></div>`;
+  }
+  const c = $('dict'); c.innerHTML = h; c.classList.add('on');
+  // bring the search box to the top so the answer sits above the keyboard
+  if (!r.loading) { const top = $('f').getBoundingClientRect().top; if (top > 16) window.scrollBy({top: top - 12, behavior: 'smooth'}); }
+}
+$('dict').addEventListener('click', e => {
+  const a = e.target.closest('.it'); if (!a) return;
+  e.preventDefault(); $('q').value = a.dataset.w; lookup(a.dataset.w, true);
+});
+setDict(dictOn);
+
+/* weather icons, drawn in the page's line style */
+const S = 'stroke="var(--sun)" stroke-width="2.6" stroke-linecap="round"';
+function sun(cx,cy,r){ let s=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--sun)"/>`;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,c=Math.cos(a),n=Math.sin(a);
+    s+=`<path d="M${cx+c*(r+4)} ${cy+n*(r+4)}L${cx+c*(r+9)} ${cy+n*(r+9)}" ${S}/>`;} return s; }
+const moon = '<path d="M30 10a14 14 0 1 0 8 25A16 16 0 0 1 30 10z" fill="var(--moon)"/>';
+const cloud = (dy=0) => `<path d="M14 ${36+dy}h21a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0 0 18z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>`;
+function icon(code, day){
+  if(code===0||code===1) return day? sun(24,24,9) : moon;
+  if(code===2) return (day? sun(17,17,7) : '<path d="M20 6a10 10 0 1 0 6 18A12 12 0 0 1 20 6z" fill="var(--moon)"/>') + cloud(4);
+  if(code===3) return cloud(-2);
+  if(code===45||code===48) return '<path d="M8 18h32M5 25h38M10 32h28" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>';
+  if(code>=71&&code<=77||code===85||code===86) return cloud(-6)+'<g fill="var(--ink)"><circle cx="16" cy="38" r="2"/><circle cx="24" cy="42" r="2"/><circle cx="32" cy="38" r="2"/></g>';
+  if(code>=95) return cloud(-6)+'<path d="m25 31-5 8h6l-4 7" fill="none" stroke="var(--sun)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(code>=51) return cloud(-6)+'<path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="var(--curve)" stroke-width="2.4" stroke-linecap="round"/>';
+  return day? sun(24,24,9) : moon;
+}
+const COND = c => c===0?'Clear':c===1?'Mostly clear':c===2?'Partly cloudy':c===3?'Cloudy':c===45||c===48?'Foggy'
+  :c>=51&&c<=57?'Drizzle':c>=61&&c<=67?'Rain':c>=71&&c<=77?'Snow':c>=80&&c<=82?'Showers':c===85||c===86?'Snow showers':c>=95?'Thunderstorm':'';
+
+function render(loc, w){
+  const cur = w.current, day = cur.is_day===1;
+  $('wxIcon').innerHTML = icon(cur.weather_code, day);
+  $('wxTemp').textContent = Math.round(cur.temperature_2m) + '°';
+  $('wxCity').textContent = loc.name;
+  $('wxCond').textContent = (COND(cur.weather_code) || '').replace('Clear', day ? 'Sunny' : 'Clear');
+}
+
+function placeholder(){
+  $('wxIcon').innerHTML = sun(24,24,9);
+}
+
+const LOC_KEY='lite_loc', WX_KEY='lite_wx';
+async function loadWeather(force){
+  let loc; try{ loc = JSON.parse(localStorage.getItem(LOC_KEY)); }catch(e){}
+  if(!loc){ placeholder(); return; }
+  $('wxCity').textContent = loc.name;
+  let cache; try{ cache = JSON.parse(localStorage.getItem(WX_KEY)); }catch(e){}
+  if(cache && cache.lat===loc.lat && cache.lon===loc.lon){ render(loc, cache.data); if(!force && Date.now()-cache.at < 20*60e3) return; }
+  try{
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
+      + `&current=temperature_2m,weather_code,is_day`
+      + `&timezone=auto${useF?'&temperature_unit=fahrenheit':''}`;
+    const data = await (await fetch(u)).json();
+    localStorage.setItem(WX_KEY, JSON.stringify({lat:loc.lat, lon:loc.lon, at:Date.now(), data}));
+    render(loc, data);
+  }catch(e){ if(!cache){ placeholder(); $('wxCond').textContent = 'Offline'; } }
+}
+
+/* location sheet */
+const sheet = $('sheet');
+$('wxOpen').onclick = () => { $('msg').textContent=''; sheet.classList.add('on'); };
+sheet.onclick = e => { if(e.target===sheet) sheet.classList.remove('on'); };
+function saveLoc(loc){ localStorage.setItem(LOC_KEY, JSON.stringify(loc)); sheet.classList.remove('on'); loadWeather(true); }
+async function searchCity(){
+  const name = $('city').value.trim(); if(!name) return;
+  $('msg').textContent = 'Searching…';
+  try{
+    const r = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(name))).json();
+    const p = r.results && r.results[0];
+    if(!p){ $('msg').textContent = 'City not found'; return; }
+    saveLoc({name:p.name, lat:+p.latitude.toFixed(3), lon:+p.longitude.toFixed(3)});
+  }catch(e){ $('msg').textContent = 'No connection'; }
+}
+$('save').onclick = searchCity;
+function showUnit(){ $('unitC').classList.toggle('main', !useF); $('unitF').classList.toggle('main', useF); }
+function setUnit(f){ useF = f; localStorage.setItem('lite_unit', f ? 'F' : 'C'); localStorage.removeItem(WX_KEY); showUnit(); loadWeather(true); }
+$('unitC').onclick = () => setUnit(false);
+$('unitF').onclick = () => setUnit(true);
+showUnit();
+$('city').addEventListener('keydown', e => { if(e.key==='Enter') searchCity(); });
+$('useLoc').onclick = () => {
+  if(!navigator.geolocation){ $('msg').textContent='Location not available'; return; }
+  $('msg').textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = +pos.coords.latitude.toFixed(3), lon = +pos.coords.longitude.toFixed(3);
+    let name = 'Your location';
+    try{ const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)).json();
+         name = g.city || g.locality || g.principalSubdivision || name; }catch(e){}
+    saveLoc({name, lat, lon});
+  }, () => { $('msg').textContent = 'Location permission was denied'; }, {timeout:15000, maximumAge:600000});
+};
+
+loadWeather(false);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ tick(); loadWeather(false); } });
+</script>
+</body>
+</html>

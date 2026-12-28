@@ -1,0 +1,11 @@
+Lite Browser TV stores tabs, history, bookmarks, app shortcuts, wallpaper, settings, playback positions and download records on this device. Websites can store cookies and site data. Anyone using the same TV profile may see this information.
+
+Opening a site sends its address and related requests to servers. Searches go to your selected search engine. Sites, DNS providers and other online services can receive your IP address. Secure DNS in Settings applies to supported browser downloads and lookups. WebView and the player can use system networking. HTTP sites send data without encryption.
+
+Daily wallpaper is enabled on new installs. It contacts Google Drive for a public list and picture, and keeps a resized copy locally. Switch it off under Tv Toggle. Choosing a local picture stores a resized copy on the TV. All apps reads launchable app names and icons locally.
+
+Weather sends your place or coordinates to Open-Meteo. Use my location requests approximate Android location and can send coordinates to BigDataCloud to look up a place. Dictionary queries go to Google Translate. Block list updates contact pgl.yoyo.org. WebView may use its provider's Safe Browsing service.
+
+Downloads and media requests can include website session details. When you choose MX Player, the browser may pass the media URL, site cookies and referring page to that app. Torrent transfers can expose your IP address and shared file information to peers and trackers. Files you choose to upload are sent to the chosen site.
+
+Use Clear browsing data to clear browsing history, cookies, web cache and site storage. Saved tabs, bookmarks, downloads and other preferences are separate. Manage downloads in Downloads. Clearing Android app storage resets local app data. Files in shared storage and data already sent to third parties can remain.

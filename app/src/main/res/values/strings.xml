@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lite Browser</string>
+    <string name="hint">Search or type URL</string>
+    <string name="back">Back</string>
+    <string name="reload">Reload</string>
+    <string name="tabs">Tabs</string>
+    <string name="menu">Menu</string>
+</resources>

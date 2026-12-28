@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lite Browser network security.
+
+  Web pages: cleartext stays technically possible so a page can load AFTER the person agrees on the
+  HTTPS-Only warning (the browser upgrades every http:// link to https:// first). Only the phone's
+  own trusted certificate authorities count; certificates added by users or apps (used by
+  interception proxies) are not trusted.
+
+  The app's own backend APIs: HTTPS only, and certificate pinning to the authorities that sign them,
+  so a man-in-the-middle with some other valid certificate is refused. Pins expire at the end of
+  2027 so an old copy of the app can never lock itself out; renew them in later versions.
+-->
+<network-security-config>
+
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Dictionary (Google Translate word service) and Google's DNS-over-HTTPS -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">translate.googleapis.com</domain>
+        <domain includeSubdomains="false">dns.google</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin> <!-- GTS Root R4 -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin> <!-- GTS Root R1 -->
+            <pin digest="SHA-256">K87oWBWM9UZfyddvDfoxL+8lpNyoUB2ptGtn0fv6G2Q=</pin> <!-- GlobalSign Root CA (cross-signs GTS) -->
+            <pin digest="SHA-256">vh78KSg1Ry4NaqGDV10w/cTb9VH3BQUZoCWNa93W/EY=</pin> <!-- GTS WE2 intermediate -->
+        </pin-set>
+    </domain-config>
+
+    <!-- Ad-block list updates -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">pgl.yoyo.org</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin> <!-- ISRG Root X1 (Let's Encrypt) -->
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin> <!-- ISRG Root X2 -->
+            <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin> <!-- Let's Encrypt Root YE -->
+        </pin-set>
+    </domain-config>
+
+    <!-- Cloudflare DNS-over-HTTPS (Cloudflare switches between several authorities) -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">cloudflare-dns.com</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">oyD01TTXvpfBro3QSZc1vIlcMjrdLTiL/M9mLCPX+Zo=</pin> <!-- SSL.com Root ECC -->
+            <pin digest="SHA-256">zGgA4OU4DjJdvpRYUqbi5Vh2g9W5Oc/PgKihy9mkLsE=</pin> <!-- SSL.com ECC R2 intermediate -->
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin> <!-- GTS Root R4 -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin> <!-- GTS Root R1 -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin> <!-- ISRG Root X1 -->
+            <pin digest="SHA-256">uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc=</pin> <!-- DigiCert Global Root G3 -->
+        </pin-set>
+    </domain-config>
+
+    <!-- Quad9 DNS-over-HTTPS -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">dns.quad9.net</domain>
+        <pin-set expiration="2027-12-31">
+            <pin digest="SHA-256">uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc=</pin> <!-- DigiCert Global Root G3 -->
+            <pin digest="SHA-256">qBRjZmOmkSNJL0p70zek7odSIzqs/muR4Jk9xYyCP+E=</pin> <!-- DigiCert G3 TLS ECC intermediate -->
+            <pin digest="SHA-256">i7WTqTvh0OioIruIfFR4kMPnBqrS2rdiVPl/s2uC/CY=</pin> <!-- DigiCert Global Root G2 -->
+            <pin digest="SHA-256">r/mIkG3eEpVdm+u/ko/cwxzOMo1bk4TyHIlByibiA5E=</pin> <!-- DigiCert Global Root CA -->
+        </pin-set>
+    </domain-config>
+</network-security-config>

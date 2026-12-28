@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F5F6F8</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="pill">#EEF0F3</color>
+    <color name="text">#1B1C1F</color>
+    <color name="text2">#6B6F78</color>
+    <color name="accent">#4F6BED</color>
+    <color name="ripple">#1F000000</color>
+    <color name="divider">#14000000</color>
+    <color name="snack_action">#8EA2FF</color>
+    <color name="home_bg">#F4EBE1</color>
+    <color name="home_ink">#3A2115</color>
+    <color name="home_ink2">#6B5244</color>
+    <color name="home_pill">#EADCCC</color>
+    <color name="home_accent">#C25331</color>
+    <color name="launcher_bg">#4F6BED</color>
+</resources>
