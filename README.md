@@ -1,6 +1,7 @@
 # Lite Browser TV
 
 A lightweight Android browser designed for Android TV and TV boxes. Lite Browser TV brings web browsing and remote-friendly navigation to the big screen.
++++ MADE WITH AI +++
 
 ## Features
 
